@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Finanze Personali</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/recharts@2.5.0/dist/Recharts.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            overscroll-behavior: none;
+            touch-action: pan-y;
+        }
+        .safe-area-inset-bottom {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { PieChart, Pie, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Cell, ResponsiveContainer } = Recharts;
+
+        // Lucide Icons Components
+        const Wallet = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>
+                <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>
+                <path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>
+            </svg>
+        );
+
+        const TrendingUp = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+                <polyline points="16 7 22 7 22 13"/>
+            </svg>
+        );
+
+        const TrendingDown = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/>
+                <polyline points="16 17 22 17 22 11"/>
+            </svg>
+        );
+
+        const Target = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="6"/>
+                <circle cx="12" cy="12" r="2"/>
+            </svg>
+        );
+
+        const Download = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+        );
+
+        const Plus = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+        );
+
+        const Trash2 = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                <line x1="10" y1="11" x2="10" y2="17"/>
+                <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>
+        );
+
+        const Edit2 = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+            </svg>
+        );
+
+        const Save = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                <polyline points="17 21 17 13 7 13 7 21"/>
+                <polyline points="7 3 7 8 15 8"/>
+            </svg>
+        );
+
+        const X = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        );
+
+        const Menu = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+        );
+
+        const FinanceApp = () => {
+            const [transactions, setTransactions] = useState([]);
+            const [savingsGoals, setSavingsGoals] = useState([]);
+            const [showAddTransaction, setShowAddTransaction] = useState(false);
+            const [showAddGoal, setShowAddGoal] = useState(false);
+            const [editingTransaction, setEditingTransaction] = useState(null);
+            const [activeTab, setActiveTab] = useState('dashboard');
+            const [showMenu, setShowMenu] = useState(false);
+
+            const [newTransaction, setNewTransaction] = useState({
+                type: 'expense',
+                amount: '',
+                category: '',
+                description: '',
+                date: new Date().toISOString().split('T')[0]
+            });
+
+            const [newGoal, setNewGoal] = useState({
+                name: '',
+                targetAmount: '',
+                currentAmount: 0,
+                deadline: ''
+            });
+
+            const expenseCategories = [
+                'Alimentari', 'Trasporti', 'Abitazione', 'Utenze', 'Salute',
+                'Intrattenimento', 'Abbigliamento', 'Istruzione', 'Altro'
+            ];
+
+            const incomeCategories = [
+                'Stipendio', 'Freelance', 'Investimenti', 'Bonus', 'Regalo', 'Altro'
+            ];
+
+            const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#6366f1'];
+
+            // Load data from localStorage
+            useEffect(() => {
+                loadData();
+            }, []);
+
+            const loadData = () => {
+                try {
+                    const savedTransactions = localStorage.getItem('finance_transactions');
+                    const savedGoals = localStorage.getItem('finance_goals');
+                    
+                    if (savedTransactions) {
+                        setTransactions(JSON.parse(savedTransactions));
+                    }
+                    if (savedGoals) {
+                        setSavingsGoals(JSON.parse(savedGoals));
+                    }
+                } catch (error) {
+                    console.log('Error loading data:', error);
+                }
+            };
+
+            const saveData = (newTransactions, newGoals) => {
+                try {
+                    localStorage.setItem('finance_transactions', JSON.stringify(newTransactions));
+                    localStorage.setItem('finance_goals', JSON.stringify(newGoals));
+                } catch (error) {
+                    console.error('Error saving data:', error);
+                }
+            };
+
+            const addTransaction = () => {
+                if (!newTransaction.amount || !newTransaction.category) {
+                    alert('Inserisci almeno importo e categoria');
+                    return;
+                }
+
+                const transaction = {
+                    id: Date.now(),
+                    ...newTransaction,
+                    amount: parseFloat(newTransaction.amount)
+                };
+
+                const updatedTransactions = [...transactions, transaction];
+                setTransactions(updatedTransactions);
+                saveData(updatedTransactions, savingsGoals);
+                
+                setNewTransaction({
+                    type: 'expense',
+                    amount: '',
+                    category: '',
+                    description: '',
+                    date: new Date().toISOString().split('T')[0]
+                });
+                setShowAddTransaction(false);
+            };
+
+            const deleteTransaction = (id) => {
+                const updatedTransactions = transactions.filter(t => t.id !== id);
+                setTransactions(updatedTransactions);
+                saveData(updatedTransactions, savingsGoals);
+            };
+
+            const startEditTransaction = (transaction) => {
+                setEditingTransaction(transaction);
+                setNewTransaction(transaction);
+                setShowAddTransaction(true);
+            };
+
+            const updateTransaction = () => {
+                const updatedTransactions = transactions.map(t => 
+                    t.id === editingTransaction.id 
+                        ? { ...newTransaction, id: t.id, amount: parseFloat(newTransaction.amount) }
+                        : t
+                );
+                setTransactions(updatedTransactions);
+                saveData(updatedTransactions, savingsGoals);
+                
+                setEditingTransaction(null);
+                setNewTransaction({
+                    type: 'expense',
+                    amount: '',
+                    category: '',
+                    description: '',
+                    date: new Date().toISOString().split('T')[0]
+                });
+                setShowAddTransaction(false);
+            };
+
+            const addGoal = () => {
+                if (!newGoal.name || !newGoal.targetAmount) {
+                    alert('Inserisci nome e obiettivo');
+                    return;
+                }
+
+                const goal = {
+                    id: Date.now(),
+                    ...newGoal,
+                    targetAmount: parseFloat(newGoal.targetAmount),
+                    currentAmount: 0
+                };
+
+                const updatedGoals = [...savingsGoals, goal];
+                setSavingsGoals(updatedGoals);
+                saveData(transactions, updatedGoals);
+                
+                setNewGoal({ name: '', targetAmount: '', currentAmount: 0, deadline: '' });
+                setShowAddGoal(false);
+            };
+
+            const updateGoalProgress = (id, amount) => {
+                const updatedGoals = savingsGoals.map(g => 
+                    g.id === id 
+                        ? { ...g, currentAmount: Math.min(g.currentAmount + parseFloat(amount), g.targetAmount) }
+                        : g
+                );
+                setSavingsGoals(updatedGoals);
+                saveData(transactions, updatedGoals);
+            };
+
+            const deleteGoal = (id) => {
+                const updatedGoals = savingsGoals.filter(g => g.id !== id);
+                setSavingsGoals(updatedGoals);
+                saveData(transactions, updatedGoals);
+            };
+
+            // Calculations
+            const totalIncome = transactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + t.amount, 0);
+
+            const totalExpenses = transactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + t.amount, 0);
+
+            const balance = totalIncome - totalExpenses;
+
+            const expensesByCategory = transactions
+                .filter(t => t.type === 'expense')
+                .reduce((acc, t) => {
+                    acc[t.category] = (acc[t.category] || 0) + t.amount;
+                    return acc;
+                }, {});
+
+            const pieData = Object.entries(expensesByCategory).map(([name, value]) => ({
+                name,
+                value: parseFloat(value.toFixed(2))
+            }));
+
+            const incomeByCategory = transactions
+                .filter(t => t.type === 'income')
+                .reduce((acc, t) => {
+                    acc[t.category] = (acc[t.category] || 0) + t.amount;
+                    return acc;
+                }, {});
+
+            const incomeData = Object.entries(incomeByCategory).map(([name, value]) => ({
+                name,
+                value: parseFloat(value.toFixed(2))
+            }));
+
+            // Monthly trend
+            const monthlyData = transactions.reduce((acc, t) => {
+                const month = t.date.substring(0, 7);
+                if (!acc[month]) {
+                    acc[month] = { month, income: 0, expenses: 0 };
+                }
+                if (t.type === 'income') {
+                    acc[month].income += t.amount;
+                } else {
+                    acc[month].expenses += t.amount;
+                }
+                return acc;
+            }, {});
+
+            const trendData = Object.values(monthlyData).sort((a, b) => 
+                a.month.localeCompare(b.month)
+            );
+
+            // Export functions
+            const exportToExcel = () => {
+                const header = 'Data,Tipo,Categoria,Descrizione,Importo\n';
+                const rows = transactions.map(t => 
+                    `${t.date},${t.type === 'income' ? 'Entrata' : 'Spesa'},${t.category},${t.description || ''},${t.amount}`
+                ).join('\n');
+                
+                const csv = header + rows;
+                const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `finanze_${new Date().toISOString().split('T')[0]}.csv`;
+                link.click();
+            };
+
+            const exportToPDF = () => {
+                const printWindow = window.open('', '', 'width=800,height=600');
+                const doc = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>Report Finanze Personali</title>
+                        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                        <style>
+                            body { font-family: Arial, sans-serif; padding: 20px; }
+                            h1 { color: #1e40af; }
+                            table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+                            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                            th { background-color: #3b82f6; color: white; }
+                            .summary { background-color: #f0f9ff; padding: 15px; margin: 20px 0; border-radius: 8px; }
+                            .positive { color: #10b981; font-weight: bold; }
+                            .negative { color: #ef4444; font-weight: bold; }
+                            @media print {
+                                body { padding: 10px; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <h1>Report Finanze Personali</h1>
+                        <p>Generato il: ${new Date().toLocaleDateString('it-IT')}</p>
+                        
+                        <div class="summary">
+                            <h2>Riepilogo</h2>
+                            <p><strong>Totale Entrate:</strong> <span class="positive">€${totalIncome.toFixed(2)}</span></p>
+                            <p><strong>Totale Spese:</strong> <span class="negative">€${totalExpenses.toFixed(2)}</span></p>
+                            <p><strong>Saldo:</strong> <span class="${balance >= 0 ? 'positive' : 'negative'}">€${balance.toFixed(2)}</span></p>
+                        </div>
+
+                        <h2>Transazioni</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Tipo</th>
+                                    <th>Categoria</th>
+                                    <th>Importo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${transactions.slice().reverse().map(t => `
+                                    <tr>
+                                        <td>${new Date(t.date).toLocaleDateString('it-IT')}</td>
+                                        <td>${t.type === 'income' ? 'Entrata' : 'Spesa'}</td>
+                                        <td>${t.category}</td>
+                                        <td class="${t.type === 'income' ? 'positive' : 'negative'}">€${t.amount.toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+
+                        <h2>Obiettivi di Risparmio</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Obiettivo</th>
+                                    <th>Progresso</th>
+                                    <th>Target</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${savingsGoals.map(g => `
+                                    <tr>
+                                        <td>${g.name}</td>
+                                        <td>€${g.currentAmount.toFixed(2)}</td>
+                                        <td>€${g.targetAmount.toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </body>
+                    </html>
+                `;
+                printWindow.document.write(doc);
+                printWindow.document.close();
+                printWindow.print();
+            };
+
+            return (
+                <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 pb-24">
+                    {/* Mobile Header */}
+                    <div className="bg-gradient-to-r from-blue-600 to-indigo-600 shadow-lg sticky top-0 z-40">
+                        <div className="px-4 py-4">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <Wallet />
+                                    <div>
+                                        <h1 className="text-xl font-bold text-white">Finanze</h1>
+                                        <p className="text-blue-100 text-xs">Saldo: €{balance.toFixed(2)}</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setShowMenu(!showMenu)}
+                                    className="text-white p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+                                >
+                                    <Menu />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Export Menu */}
+                        {showMenu && (
+                            <>
+                                <div 
+                                    className="fixed inset-0 bg-black bg-opacity-50 z-40"
+                                    onClick={() => setShowMenu(false)}
+                                />
+                                <div className="absolute right-4 top-16 bg-white shadow-xl rounded-lg overflow-hidden z-50 min-w-[200px]">
+                                    <button
+                                        onClick={() => {
+                                            exportToExcel();
+                                            setShowMenu(false);
+                                        }}
+                                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 border-b"
+                                    >
+                                        <Download />
+                                        <span className="text-gray-700 font-medium">Esporta Excel</span>
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            exportToPDF();
+                                            setShowMenu(false);
+                                        }}
+                                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50"
+                                    >
+                                        <Download />
+                                        <span className="text-gray-700 font-medium">Esporta PDF</span>
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+
+                    <div className="px-4 py-4">
+                        {/* Dashboard Tab */}
+                        {activeTab === 'dashboard' && (
+                            <>
+                                {/* Summary Cards */}
+                                <div className="grid grid-cols-1 gap-4 mb-4">
+                                    <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-5 text-white">
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <p className="text-green-100 text-sm font-medium mb-1">Totale Entrate</p>
+                                                <p className="text-3xl font-bold">€{totalIncome.toFixed(2)}</p>
+                                            </div>
+                                            <TrendingUp />
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-xl shadow-lg p-5 text-white">
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <p className="text-red-100 text-sm font-medium mb-1">Totale Spese</p>
+                                                <p className="text-3xl font-bold">€{totalExpenses.toFixed(2)}</p>
+                                            </div>
+                                            <TrendingDown />
+                                        </div>
+                                    </div>
+
+                                    <div className={`bg-gradient-to-br ${balance >= 0 ? 'from-blue-500 to-blue-600' : 'from-orange-500 to-orange-600'} rounded-xl shadow-lg p-5 text-white`}>
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <p className="text-blue-100 text-sm font-medium mb-1">Saldo Attuale</p>
+                                                <p className="text-3xl font-bold">€{balance.toFixed(2)}</p>
+                                            </div>
+                                            <Wallet />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Charts */}
+                                <div className="space-y-4 mb-4">
+                                    <div className="bg-white rounded-xl shadow-lg p-4">
+                                        <h3 className="text-lg font-bold text-gray-800 mb-3">Spese per Categoria</h3>
+                                        {pieData.length > 0 ? (
+                                            <ResponsiveContainer width="100%" height={250}>
+                                                <PieChart>
+                                                    <Pie
+                                                        data={pieData}
+                                                        cx="50%"
+                                                        cy="50%"
+                                                        labelLine={false}
+                                                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                                        outerRadius={70}
+                                                        fill="#8884d8"
+                                                        dataKey="value"
+                                                    >
+                                                        {pieData.map((entry, index) => (
+                                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                        ))}
+                                                    </Pie>
+                                                    <Tooltip formatter={(value) => `€${value.toFixed(2)}`} />
+                                                </PieChart>
+                                            </ResponsiveContainer>
+                                        ) : (
+                                            <p className="text-gray-500 text-center py-10 text-sm">Nessuna spesa registrata</p>
+                                        )}
+                                    </div>
+
+                                    <div className="bg-white rounded-xl shadow-lg p-4">
+                                        <h3 className="text-lg font-bold text-gray-800 mb-3">Entrate per Categoria</h3>
+                                        {incomeData.length > 0 ? (
+                                            <ResponsiveContainer width="100%" height={250}>
+                                                <BarChart data={incomeData}>
+                                                    <CartesianGrid strokeDasharray="3 3" />
+                                                    <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                                                    <YAxis tick={{ fontSize: 12 }} />
+                                                    <Tooltip formatter={(value) => `€${value.toFixed(2)}`} />
+                                                    <Bar dataKey="value" fill="#10b981" radius={[8, 8, 0, 0]} />
+                                                </BarChart>
+                                            </ResponsiveContainer>
+                                        ) : (
+                                            <p className="text-gray-500 text-center py-10 text-sm">Nessuna entrata registrata</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Quick Actions */}
+                                <div className="grid grid-cols-2 gap-3 mb-4">
+                                    <button
+                                        onClick={() => {
+                                            setEditingTransaction(null);
+                                            setNewTransaction({ ...newTransaction, type: 'income' });
+                                            setShowAddTransaction(true);
+                                        }}
+                                        className="bg-white rounded-xl shadow-lg p-4 hover:shadow-xl transition-shadow active:scale-95"
+                                    >
+                                        <div className="flex flex-col items-center gap-2">
+                                            <div className="bg-green-100 p-3 rounded-full">
+                                                <Plus />
+                                            </div>
+                                            <h3 className="text-sm font-bold text-gray-800">Entrata</h3>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        onClick={() => {
+                                            setEditingTransaction(null);
+                                            setNewTransaction({ ...newTransaction, type: 'expense' });
+                                            setShowAddTransaction(true);
+                                        }}
+                                        className="bg-white rounded-xl shadow-lg p-4 hover:shadow-xl transition-shadow active:scale-95"
+                                    >
+                                        <div className="flex flex-col items-center gap-2">
+                                            <div className="bg-red-100 p-3 rounded-full">
+                                                <Plus />
+                                            </div>
+                                            <h3 className="text-sm font-bold text-gray-800">Spesa</h3>
+                                        </div>
+                                    </button>
+                                </div>
+
+                                {/* Recent Transactions */}
+                                <div className="bg-white rounded-xl shadow-lg p-4">
+                                    <h3 className="text-lg font-bold text-gray-800 mb-3">Ultime Transazioni</h3>
+                                    <div className="space-y-2">
+                                        {transactions.slice().reverse().slice(0, 5).map(transaction => (
+                                            <div key={transaction.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                                <div className="flex-1">
+                                                    <p className="font-semibold text-gray-800 text-sm">{transaction.category}</p>
+                                                    <p className="text-xs text-gray-500">{new Date(transaction.date).toLocaleDateString('it-IT')}</p>
+                                                </div>
+                                                <p className={`font-bold text-lg ${
+                                                    transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
+                                                }`}>
+                                                    {transaction.type === 'income' ? '+' : '-'}€{transaction.amount.toFixed(2)}
+                                                </p>
+                                            </div>
+                                        ))}
+                                        {transactions.length === 0 && (
+                                            <p className="text-gray-500 text-center py-6 text-sm">Nessuna transazione</p>
+                                        )}
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
+                        {/* Transactions Tab */}
+                        {activeTab === 'transactions' && (
+                            <div className="space-y-3">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h2 className="text-2xl font-bold text-gray-800">Transazioni</h2>
+                                    <button
+                                        onClick={() => {
+                                            setEditingTransaction(null);
+                                            setShowAddTransaction(true);
+                                        }}
+                                        className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:scale-95 transition-all shadow-lg"
+                                    >
+                                        <Plus />
+                                        <span className="font-medium">Aggiungi</span>
+                                    </button>
+                                </div>
+
+                                <div className="space-y-2">
+                                    {transactions.slice().reverse().map(transaction => (
+                                        <div key={transaction.id} className="bg-white rounded-xl shadow p-4">
+                                            <div className="flex items-start justify-between mb-2">
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-2 mb-1">
+                                                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                                                            transaction.type === 'income' 
+                                                                ? 'bg-green-100 text-green-800' 
+                                                                : 'bg-red-100 text-red-800'
+                                                        }`}>
+                                                            {transaction.type === 'income' ? 'Entrata' : 'Spesa'}
+                                                        </span>
+                                                        <span className="text-sm font-semibold text-gray-800">{transaction.category}</span>
+                                                    </div>
+                                                    <p className="text-xs text-gray-500">{new Date(transaction.date).toLocaleDateString('it-IT')}</p>
+                                                    {transaction.description && (
+                                                        <p className="text-sm text-gray-600 mt-1">{transaction.description}</p>
+                                                    )}
+                                                </div>
+                                                <p className={`text-xl font-bold ml-3 ${
+                                                    transaction.type === 'income' ? 'text-green-600' : 'text-red-600'
+                                                }`}>
+                                                    €{transaction.amount.toFixed(2)}
+                                                </p>
+                                            </div>
+                                            <div className="flex gap-2 pt-2 border-t border-gray-100">
+                                                <button
+                                                    onClick={() => startEditTransaction(transaction)}
+                                                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 active:scale-95 transition-all text-sm font-medium"
+                                                >
+                                                    <Edit2 />
+                                                    Modifica
+                                                </button>
+                                                <button
+                                                    onClick={() => {
+                                                        if (confirm('Eliminare questa transazione?')) {
+                                                            deleteTransaction(transaction.id);
+                                                        }
+                                                    }}
+                                                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-red-600 bg-red-50 rounded-lg hover:bg-red-100 active:scale-95 transition-all text-sm font-medium"
+                                                >
+                                                    <Trash2 />
+                                                    Elimina
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {transactions.length === 0 && (
+                                        <div className="bg-white rounded-xl shadow p-8 text-center">
+                                            <p className="text-gray-500">Nessuna transazione registrata</p>
+                                            <p className="text-sm text-gray-400 mt-2">Tocca "Aggiungi" per iniziare</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Goals Tab */}
+                        {activeTab === 'goals' && (
+                            <div className="space-y-3">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h2 className="text-2xl font-bold text-gray-800">Obiettivi</h2>
+                                    <button
+                                        onClick={() => setShowAddGoal(true)}
+                                        className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 active:scale-95 transition-all shadow-lg"
+                                    >
+                                        <Plus />
+                                        <span className="font-medium">Nuovo</span>
+                                    </button>
+                                </div>
+
+                                <div className="space-y-3">
+                                    {savingsGoals.map(goal => {
+                                        const progress = (goal.currentAmount / goal.targetAmount) * 100;
+                                        const daysLeft = goal.deadline 
+                                            ? Math.ceil((new Date(goal.deadline) - new Date()) / (1000 * 60 * 60 * 24))
+                                            : null;
+
+                                        return (
+                                            <div key={goal.id} className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-5 border-2 border-purple-200">
+                                                <div className="flex justify-between items-start mb-3">
+                                                    <div className="flex-1">
+                                                        <h3 className="text-lg font-bold text-gray-800 mb-1">{goal.name}</h3>
+                                                        {goal.deadline && (
+                                                            <p className="text-sm text-gray-600">
+                                                                {daysLeft > 0 ? `${daysLeft} giorni rimanenti` : 'Scaduto'}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <button
+                                                        onClick={() => {
+                                                            if (confirm('Eliminare questo obiettivo?')) {
+                                                                deleteGoal(goal.id);
+                                                            }
+                                                        }}
+                                                        className="text-red-600 hover:text-red-800 p-2"
+                                                    >
+                                                        <Trash2 />
+                                                    </button>
+                                                </div>
+
+                                                <div className="mb-4">
+                                                    <div className="flex justify-between text-sm font-semibold text-gray-700 mb-2">
+                                                        <span>€{goal.currentAmount.toFixed(2)}</span>
+                                                        <span>€{goal.targetAmount.toFixed(2)}</span>
+                                                    </div>
+                                                    <div className="w-full bg-gray-200 rounded-full h-4 shadow-inner">
+                                                        <div
+                                                            className="bg-gradient-to-r from-purple-500 to-pink-500 h-4 rounded-full transition-all duration-500 flex items-center justify-end pr-2"
+                                                            style={{ width: `${Math.min(progress, 100)}%` }}
+                                                        >
+                                                            {progress > 15 && (
+                                                                <span className="text-white text-xs font-bold">{progress.toFixed(0)}%</span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    {progress <= 15 && (
+                                                        <p className="text-center text-sm text-gray-600 mt-2 font-semibold">
+                                                            {progress.toFixed(1)}% completato
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex gap-2">
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        placeholder="Importo da aggiungere"
+                                                        className="flex-1 px-4 py-3 border-2 border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-base"
+                                                        onKeyPress={(e) => {
+                                                            if (e.key === 'Enter' && e.target.value) {
+                                                                updateGoalProgress(goal.id, e.target.value);
+                                                                e.target.value = '';
+                                                            }
+                                                        }}
+                                                        id={`goal-input-${goal.id}`}
+                                                    />
+                                                    <button
+                                                        onClick={(e) => {
+                                                            const input = document.getElementById(`goal-input-${goal.id}`);
+                                                            if (input.value) {
+                                                                updateGoalProgress(goal.id, input.value);
+                                                                input.value = '';
+                                                            }
+                                                        }}
+                                                        className="px-5 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 active:scale-95 transition-all font-medium shadow-lg"
+                                                    >
+                                                        Aggiungi
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    {savingsGoals.length === 0 && (
+                                        <div className="bg-white rounded-xl shadow p-8 text-center">
+                                            <Target />
+                                            <p className="text-gray-500 mt-3">Nessun obiettivo creato</p>
+                                            <p className="text-sm text-gray-400 mt-2">Tocca "Nuovo" per iniziare</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Reports Tab */}
+                        {activeTab === 'reports' && (
+                            <div className="space-y-4">
+                                <h2 className="text-2xl font-bold text-gray-800 mb-4">Report</h2>
+                                
+                                <div className="bg-white rounded-xl shadow-lg p-4">
+                                    <h3 className="text-lg font-bold text-gray-800 mb-3">Andamento Mensile</h3>
+                                    {trendData.length > 0 ? (
+                                        <ResponsiveContainer width="100%" height={300}>
+                                            <LineChart data={trendData}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                                                <YAxis tick={{ fontSize: 11 }} />
+                                                <Tooltip formatter={(value) => `€${value.toFixed(2)}`} />
+                                                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                                                <Line type="monotone" dataKey="income" stroke="#10b981" strokeWidth={3} name="Entrate" />
+                                                <Line type="monotone" dataKey="expenses" stroke="#ef4444" strokeWidth={3} name="Spese" />
+                                            </LineChart>
+                                        </ResponsiveContainer>
+                                    ) : (
+                                        <p className="text-gray-500 text-center py-10 text-sm">Nessun dato disponibile</p>
+                                    )}
+                                </div>
+
+                                <div className="bg-white rounded-xl shadow-lg p-4">
+                                    <h3 className="text-lg font-bold text-gray-800 mb-3">Top 5 Categorie di Spesa</h3>
+                                    <div className="space-y-2">
+                                        {Object.entries(expensesByCategory)
+                                            .sort((a, b) => b[1] - a[1])
+                                            .slice(0, 5)
+                                            .map(([category, amount], index) => (
+                                                <div key={category} className="flex items-center justify-between p-3 bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold text-sm shadow">
+                                                            {index + 1}
+                                                        </div>
+                                                        <span className="font-semibold text-gray-700">{category}</span>
+                                                    </div>
+                                                    <span className="font-bold text-red-600">€{amount.toFixed(2)}</span>
+                                                </div>
+                                            ))}
+                                        {Object.keys(expensesByCategory).length === 0 && (
+                                            <p className="text-gray-500 text-center py-6 text-sm">Nessuna spesa registrata</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-xl shadow-lg p-4">
+                                    <h3 className="text-lg font-bold text-gray-800 mb-3">Statistiche</h3>
+                                    <div className="space-y-3">
+                                        <div className="p-4 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg border-l-4 border-blue-500">
+                                            <p className="text-sm text-gray-600 mb-1">Spesa Media Mensile</p>
+                                            <p className="text-2xl font-bold text-blue-600">
+                                                €{trendData.length > 0 
+                                                    ? (trendData.reduce((sum, d) => sum + d.expenses, 0) / trendData.length).toFixed(2)
+                                                    : '0.00'
+                                                }
+                                            </p>
+                                        </div>
+                                        <div className="p-4 bg-gradient-to-r from-green-50 to-green-100 rounded-lg border-l-4 border-green-500">
+                                            <p className="text-sm text-gray-600 mb-1">Entrata Media Mensile</p>
+                                            <p className="text-2xl font-bold text-green-600">
+                                                €{trendData.length > 0 
+                                                    ? (trendData.reduce((sum, d) => sum + d.income, 0) / trendData.length).toFixed(2)
+                                                    : '0.00'
+                                                }
+                                            </p>
+                                        </div>
+                                        <div className="p-4 bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg border-l-4 border-purple-500">
+                                            <p className="text-sm text-gray-600 mb-1">Risparmio Mensile Medio</p>
+                                            <p className="text-2xl font-bold text-purple-600">
+                                                €{trendData.length > 0 
+                                                    ? (trendData.reduce((sum, d) => sum + (d.income - d.expenses), 0) / trendData.length).toFixed(2)
+                                                    : '0.00'
+                                                }
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Mobile Bottom Navigation */}
+                    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-2xl z-50 safe-area-inset-bottom">
+                        <div className="grid grid-cols-4 gap-1 p-2">
+                            <button
+                                onClick={() => setActiveTab('dashboard')}
+                                className={`flex flex-col items-center py-2 px-1 rounded-xl transition-all ${
+                                    activeTab === 'dashboard' 
+                                        ? 'text-blue-600 bg-blue-50' 
+                                        : 'text-gray-500 hover:bg-gray-50'
+                                }`}
+                            >
+                                <Wallet />
+                                <span className="text-xs font-semibold mt-1">Home</span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('transactions')}
+                                className={`flex flex-col items-center py-2 px-1 rounded-xl transition-all ${
+                                    activeTab === 'transactions' 
+                                        ? 'text-blue-600 bg-blue-50' 
+                                        : 'text-gray-500 hover:bg-gray-50'
+                                }`}
+                            >
+                                <TrendingDown />
+                                <span className="text-xs font-semibold mt-1">Movimenti</span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('goals')}
+                                className={`flex flex-col items-center py-2 px-1 rounded-xl transition-all ${
+                                    activeTab === 'goals' 
+                                        ? 'text-blue-600 bg-blue-50' 
+                                        : 'text-gray-500 hover:bg-gray-50'
+                                }`}
+                            >
+                                <Target />
+                                <span className="text-xs font-semibold mt-1">Obiettivi</span>
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('reports')}
+                                className={`flex flex-col items-center py-2 px-1 rounded-xl transition-all ${
+                                    activeTab === 'reports' 
+                                        ? 'text-blue-600 bg-blue-50' 
+                                        : 'text-gray-500 hover:bg-gray-50'
+                                }`}
+                            >
+                                <TrendingUp />
+                                <span className="text-xs font-semibold mt-1">Report</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Add Transaction Modal */}
+                    {showAddTransaction && (
+                        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-end sm:items-center justify-center z-50">
+                            <div className="bg-white rounded-t-3xl sm:rounded-xl shadow-2xl w-full sm:max-w-md sm:w-full p-6 max-h-[90vh] overflow-y-auto">
+                                <div className="flex justify-between items-center mb-5">
+                                    <h3 className="text-xl font-bold text-gray-800">
+                                        {editingTransaction ? 'Modifica' : 'Nuova Transazione'}
+                                    </h3>
+                                    <button
+                                        onClick={() => {
+                                            setShowAddTransaction(false);
+                                            setEditingTransaction(null);
+                                            setNewTransaction({
+                                                type: 'expense',
+                                                amount: '',
+                                                category: '',
+                                                description: '',
+                                                date: new Date().toISOString().split('T')[0]
+                                            });
+                                        }}
+                                        className="text-gray-500 hover:text-gray-700 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                    >
+                                        <X />
+                                    </button>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Tipo</label>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <button
+                                                onClick={() => setNewTransaction({ ...newTransaction, type: 'expense', category: '' })}
+                                                className={`py-3 px-4 rounded-xl font-semibold transition-all active:scale-95 ${
+                                                    newTransaction.type === 'expense'
+                                                        ? 'bg-red-600 text-white shadow-lg'
+                                                        : 'bg-gray-100 text-gray-700'
+                                                }`}
+                                            >
+                                                Spesa
+                                            </button>
+                                            <button
+                                                onClick={() => setNewTransaction({ ...newTransaction, type: 'income', category: '' })}
+                                                className={`py-3 px-4 rounded-xl font-semibold transition-all active:scale-95 ${
+                                                    newTransaction.type === 'income'
+                                                        ? 'bg-green-600 text-white shadow-lg'
+                                                        : 'bg-gray-100 text-gray-700'
+                                                }`}
+                                            >
+                                                Entrata
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Importo (€)</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            inputMode="decimal"
+                                            value={newTransaction.amount}
+                                            onChange={(e) => setNewTransaction({ ...newTransaction, amount: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg"
+                                            placeholder="0.00"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Categoria</label>
+                                        <select
+                                            value={newTransaction.category}
+                                            onChange={(e) => setNewTransaction({ ...newTransaction, category: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base"
+                                        >
+                                            <option value="">Seleziona categoria</option>
+                                            {(newTransaction.type === 'expense' ? expenseCategories : incomeCategories).map(cat => (
+                                                <option key={cat} value={cat}>{cat}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Data</label>
+                                        <input
+                                            type="date"
+                                            value={newTransaction.date}
+                                            onChange={(e) => setNewTransaction({ ...newTransaction, date: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Descrizione (opzionale)</label>
+                                        <input
+                                            type="text"
+                                            value={newTransaction.description}
+                                            onChange={(e) => setNewTransaction({ ...newTransaction, description: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base"
+                                            placeholder="Aggiungi una nota..."
+                                        />
+                                    </div>
+
+                                    <button
+                                        onClick={editingTransaction ? updateTransaction : addTransaction}
+                                        className="w-full py-4 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg text-lg"
+                                    >
+                                        <Save />
+                                        {editingTransaction ? 'Aggiorna' : 'Salva'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Add Goal Modal */}
+                    {showAddGoal && (
+                        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-end sm:items-center justify-center z-50">
+                            <div className="bg-white rounded-t-3xl sm:rounded-xl shadow-2xl w-full sm:max-w-md sm:w-full p-6 max-h-[90vh] overflow-y-auto">
+                                <div className="flex justify-between items-center mb-5">
+                                    <h3 className="text-xl font-bold text-gray-800">Nuovo Obiettivo</h3>
+                                    <button
+                                        onClick={() => {
+                                            setShowAddGoal(false);
+                                            setNewGoal({ name: '', targetAmount: '', currentAmount: 0, deadline: '' });
+                                        }}
+                                        className="text-gray-500 hover:text-gray-700 p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                    >
+                                        <X />
+                                    </button>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Nome Obiettivo</label>
+                                        <input
+                                            type="text"
+                                            value={newGoal.name}
+                                            onChange={(e) => setNewGoal({ ...newGoal, name: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent text-base"
+                                            placeholder="es. Vacanza estiva"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Importo Target (€)</label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            inputMode="decimal"
+                                            value={newGoal.targetAmount}
+                                            onChange={(e) => setNewGoal({ ...newGoal, targetAmount: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent text-lg"
+                                            placeholder="0.00"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-semibold text-gray-700 mb-2">Scadenza (opzionale)</label>
+                                        <input
+                                            type="date"
+                                            value={newGoal.deadline}
+                                            onChange={(e) => setNewGoal({ ...newGoal, deadline: e.target.value })}
+                                            className="w-full px-4 py-3 border-2 border-purple-300 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent text-base"
+                                        />
+                                    </div>
+
+                                    <button
+                                        onClick={addGoal}
+                                        className="w-full py-4 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-lg text-lg"
+                                    >
+                                        <Target />
+                                        Crea Obiettivo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        ReactDOM.render(<FinanceApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
